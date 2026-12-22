@@ -210,6 +210,23 @@ printf '%s\n' "$out" | grep -q 'Hello, world from Shay!' || fail "interpreter te
 printf '%s\n' "$out" | grep -q 'Shay' || fail "interpreter variable output"
 pass "interpreter execution"
 
+cat > "$TMP/declr-ext-undec.shay" <<'EOF'
+brew missing = undec
+insval/>missing
+$declr ext {
+    1 * 6
+}
+instxt/>"ext block completed"
+EOF
+expected=$(printf 'undef\next block completed')
+out=$("$ISHAI" "$TMP/declr-ext-undec.shay") || fail "interpreter ext block and undec value"
+[ "$out" = "$expected" ] || fail "interpreter ext block and undec output"
+CXX="${CXX:-c++}" "$SHLANG" -o "$TMP/declr-ext-undec-app" "$TMP/declr-ext-undec.shay" >"$TMP/out" 2>"$TMP/err" || { cat "$TMP/out" "$TMP/err" >&2; fail "compile ext block and undec value"; }
+out=$("$TMP/declr-ext-undec-app") || fail "run compiled ext block and undec value"
+[ "$out" = "$expected" ] || fail "compiled ext block and undec output"
+pass '$declr ext executes and discards its expression result; undec aliases undef'
+
+
 cat > "$TMP/multi-output.shay" <<'EOF'
 brew first = "First"
 brew second = "Second"

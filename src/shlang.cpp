@@ -110,6 +110,7 @@ void collect_statement_uses(const shay::Statement&s,const BuildContext&ctx,const
    break;
   case shay::StatementKind::ReturnValue:
   case shay::StatementKind::Osec:
+  case shay::StatementKind::ExecuteBlock:
    collect_expression_uses(s.value,ctx,locals,used);
    break;
   case shay::StatementKind::ForLoop:{
@@ -229,6 +230,7 @@ void analyze_object_statements(const std::vector<shay::Statement>&statements,con
    }
    case shay::StatementKind::ReturnValue:
    case shay::StatementKind::Osec:
+   case shay::StatementKind::ExecuteBlock:
     record_object_reads(s.value,ctx,written,dependencies);
     break;
    case shay::StatementKind::LogFileExtension:
@@ -387,6 +389,8 @@ void validate_body(BuildContext&ctx,const fs::path&file,const std::vector<shay::
      diagnose(ctx,file,s.line,"unknown variable '"+name+"' inside "+bodyLabel);
   }else if(s.kind==shay::StatementKind::Osec){
    validate_expression_names(ctx,file,s.line,s.value,locals,"osec duration");
+  }else if(s.kind==shay::StatementKind::ExecuteBlock){
+   validate_expression_names(ctx,file,s.line,s.value,locals,"$declr ext expression");
   }else if(s.kind==shay::StatementKind::ReturnValue){
    if(function_name.empty())diagnose(ctx,file,s.line,"'forw' is only valid inside a function");
    else validate_expression_names(ctx,file,s.line,s.value,locals,"function return expression");
@@ -548,6 +552,8 @@ void load_file(const fs::path&input,BuildContext&ctx){
    validate_body(ctx,input,s.else_body,{},"elseit block");
   }else if(s.kind==shay::StatementKind::Osec){
    validate_expression_names(ctx,input,s.line,s.value,{},"osec duration");
+  }else if(s.kind==shay::StatementKind::ExecuteBlock){
+   validate_expression_names(ctx,input,s.line,s.value,{},"$declr ext expression");
   }else if(s.kind==shay::StatementKind::OutputValue){
    for(const auto&name:s.output_names)
     if(!ctx.variables.count(name))diagnose(ctx,input,s.line,"unknown variable '"+name+"'");
@@ -765,6 +771,8 @@ void emit_body(std::ostream&out,const std::vector<shay::Statement>&body,const Bu
     break;
    case shay::StatementKind::ReturnValue:
     out<<indent<<"return ("<<cpp_expression(s.value)<<");\n";break;
+   case shay::StatementKind::ExecuteBlock:
+    out<<indent<<"(void)("<<cpp_expression(s.value)<<");\n";break;
    case shay::StatementKind::Osec:
     out<<indent<<"{ const double shay_osec_seconds = "<<cpp_expression(s.value)<<"; if(!std::isfinite(shay_osec_seconds)||shay_osec_seconds<0) throw std::runtime_error(\"osec duration must be a finite, non-negative number\"); std::this_thread::sleep_for(std::chrono::duration<double>(shay_osec_seconds)); }\n";break;
    case shay::StatementKind::OutputText:
@@ -1096,6 +1104,8 @@ static bool shay_registry_has_all_dwords(const std::vector<std::uint32_t>&){retu
     }
     break;
    }
+   case shay::StatementKind::ExecuteBlock:
+    out<<" (void)("<<cpp_expression(s.value)<<");\n";break;
    case shay::StatementKind::Osec:
     out<<" { const double shay_osec_seconds = "<<cpp_expression(s.value)<<"; if(!std::isfinite(shay_osec_seconds)||shay_osec_seconds<0) throw std::runtime_error(\"osec duration must be a finite, non-negative number\"); std::this_thread::sleep_for(std::chrono::duration<double>(shay_osec_seconds)); }\n";break;
    case shay::StatementKind::ForLoop:{

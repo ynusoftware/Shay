@@ -452,6 +452,20 @@ Program Parser::parse(){
     valid=consume(TokenKind::Symbol,"!",program.errors,"expected '!' before the class name");
     if(valid)valid=consume(TokenKind::Identifier,"",program.errors,"expected a class name after '!'");
     if(valid)statement.name="!"+previous().text;
+   }else if(peek().kind==TokenKind::Identifier&&peek().text=="declr"&&current_+1<tokens_.size()&&tokens_[current_+1].kind==TokenKind::Identifier&&tokens_[current_+1].text=="ext"){ current_+=2;
+    statement.kind=StatementKind::ExecuteBlock;
+    valid=consume(TokenKind::Symbol,"{",program.errors,"expected '{' after '$declr ext'");
+    int braceDepth=1;
+    while(valid&&!atEnd()&&braceDepth>0){
+     if(peek().kind==TokenKind::Symbol&&peek().text=="{"){++braceDepth;error(program.errors,"nested braces are not supported inside '$declr ext' expressions");valid=false;break;}
+     if(peek().kind==TokenKind::Symbol&&peek().text=="}"){--braceDepth;++current_;if(braceDepth==0)break;continue;}
+     if(peek().kind==TokenKind::Newline){++current_;continue;}
+     if(!expression_token(peek())){error(program.errors,"'$declr ext' accepts an expression block");valid=false;break;}
+     statement.value+=peek().text;
+     ++current_;
+    }
+    if(braceDepth!=0){error(program.errors,"expected '}' to close '$declr ext'");valid=false;}
+    if(statement.value.empty()){error(program.errors,"'$declr ext' requires an expression");valid=false;}
    }else if(match(TokenKind::Identifier,"declr")||match(TokenKind::Identifier,"inpexecdef")){
     const bool input_exec_definition=previous().text=="inpexecdef";
     const bool entry_syntax_declaration=previous().text!="declr"&&!input_exec_definition;
@@ -598,7 +612,7 @@ Program Parser::parse(){
     if(valid)valid=consume(TokenKind::Symbol,"]",program.errors,"expected ']' to close list literal");
    }else if(valid){
     if(match(TokenKind::String))statement.value=std::string(1,static_cast<char>(1))+previous().text;
-    else if(match(TokenKind::Identifier,"undef"))statement.value=std::string(1,static_cast<char>(2));
+    else if((match(TokenKind::Identifier,"undef")||match(TokenKind::Identifier,"undec")))statement.value=std::string(1,static_cast<char>(2));
     else if(match(TokenKind::Number)||match(TokenKind::Identifier,"true")||match(TokenKind::Identifier,"false"))statement.value=previous().text;
     else if(match(TokenKind::Symbol,"-")){if(match(TokenKind::Number))statement.value="-"+previous().text;else{error(program.errors,"expected digits after unary '-'");valid=false;}}
     else{error(program.errors,"expected a string, number, or boolean literal");valid=false;}

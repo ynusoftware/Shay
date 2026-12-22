@@ -258,6 +258,11 @@ bool execute_statements(const std::vector<shay::Statement>&statements,Context&ct
     else ctx.values.emplace(s.name,std::string());
     break;
    }
+   case shay::StatementKind::ExecuteBlock:{
+    double discarded=0;std::string error;
+    if(!evaluate(s.value,scope,discarded,error)){failure="invalid $declr ext expression: "+error;success=false;}
+    break;
+   }
    case shay::StatementKind::Osec:{
     double seconds=0;std::string error;
     if(!evaluate(s.value,scope,seconds,error)){failure="invalid osec duration: "+error;success=false;break;}
@@ -742,6 +747,11 @@ void execute_file(const fs::path&input,Context&ctx){
     NumberScope scope=ctx.numbers;std::string failure;
     if(!execute_statements(std::vector<shay::Statement>{s},ctx,input,scope,failure))
      diagnose(ctx,input,s.line,failure);
+    break;
+   }
+   case shay::StatementKind::ExecuteBlock:{
+    double discarded=0;std::string error;
+    if(!evaluate(s.value,ctx.numbers,discarded,error))diagnose(ctx,input,s.line,"invalid $declr ext expression: "+error);
     break;
    }
    case shay::StatementKind::Osec:{
