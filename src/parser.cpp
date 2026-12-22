@@ -452,7 +452,7 @@ Program Parser::parse(){
     valid=consume(TokenKind::Symbol,"!",program.errors,"expected '!' before the class name");
     if(valid)valid=consume(TokenKind::Identifier,"",program.errors,"expected a class name after '!'");
     if(valid)statement.name="!"+previous().text;
-   }else if(match(TokenKind::Identifier,"declr")&&match(TokenKind::Identifier,"ext")){
+   }else if(peek().kind==TokenKind::Identifier&&peek().text=="declr"&&current_+1<tokens_.size()&&tokens_[current_+1].kind==TokenKind::Identifier&&tokens_[current_+1].text=="ext"){ current_+=2;
     statement.kind=StatementKind::ExecuteBlock;
     valid=consume(TokenKind::Symbol,"{",program.errors,"expected '{' after '$declr ext'");
     int braceDepth=1;
