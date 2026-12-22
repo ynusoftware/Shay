@@ -772,7 +772,7 @@ void emit_body(std::ostream&out,const std::vector<shay::Statement>&body,const Bu
    case shay::StatementKind::ReturnValue:
     out<<indent<<"return ("<<cpp_expression(s.value)<<");\n";break;
    case shay::StatementKind::ExecuteBlock:
-    out<<indent<<"(void)("<<cpp_expression(s.value)<<");\\n";break;
+    out<<indent<<"(void)("<<cpp_expression(s.value)<<");\n";break;
    case shay::StatementKind::Osec:
     out<<indent<<"{ const double shay_osec_seconds = "<<cpp_expression(s.value)<<"; if(!std::isfinite(shay_osec_seconds)||shay_osec_seconds<0) throw std::runtime_error(\"osec duration must be a finite, non-negative number\"); std::this_thread::sleep_for(std::chrono::duration<double>(shay_osec_seconds)); }\n";break;
    case shay::StatementKind::OutputText:
@@ -1105,7 +1105,7 @@ static bool shay_registry_has_all_dwords(const std::vector<std::uint32_t>&){retu
     break;
    }
    case shay::StatementKind::ExecuteBlock:
-    out<<" (void)("<<cpp_expression(s.value)<<");\\n";break;
+    out<<" (void)("<<cpp_expression(s.value)<<");\n";break;
    case shay::StatementKind::Osec:
     out<<" { const double shay_osec_seconds = "<<cpp_expression(s.value)<<"; if(!std::isfinite(shay_osec_seconds)||shay_osec_seconds<0) throw std::runtime_error(\"osec duration must be a finite, non-negative number\"); std::this_thread::sleep_for(std::chrono::duration<double>(shay_osec_seconds)); }\n";break;
    case shay::StatementKind::ForLoop:{
